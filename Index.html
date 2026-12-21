@@ -1371,7 +1371,7 @@ async function checkLoyalty() {async function checkLoyalty() {
       document.getElementById('loyaltyResult').classList.remove('hidden');
     }
 
-    function checkLoyalty() {
+    function checkLoyalty() {const registerBox = document.getElementById('loyaltyRegisterBox');
       const phoneRaw = document.getElementById('loyaltyPhoneInput').value.replace(/\D/g, '');
       const resultBox = document.getElementById('loyaltyResult');
       const errorBox = document.getElementById('loyaltyError');
