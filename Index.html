@@ -1381,6 +1381,7 @@ async function checkLoyalty() {async function checkLoyalty() {
         resultBox.classList.add('hidden');
         errorBox.textContent = I18N[lang].notFound;
         errorBox.classList.remove('hidden');
+        if (registerBox) registerBox.classList.remove('hidden');
         return;
       }
       renderLoyaltyCard(match);
