@@ -390,6 +390,16 @@
 
       <p id="loyaltyError" class="text-xs text-red-600 font-medium mt-3 hidden"></p>
     </div>
+    &lt;div id="loyaltyRegisterBox" class="hidden mt-3 p-3.5 bg-neutral-50 border border-neutral-200 rounded-2xl space-y-2.5"&gt;
+  &lt;p class="text-xs font-medium text-neutral-700"&gt;¿Quieres unirte al programa de lealtad V.I.P?&lt;/p&gt;
+  &lt;input id="nuevo-telefono" type="tel" placeholder="Teléfono (ej. 1649...)" class="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-black/15" /&gt;
+  &lt;input id="nuevo-nombre" type="text" placeholder="Tu nombre" class="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-black/15" /&gt;
+  &lt;button id="registerLoyaltyBtn" type="button" onclick="registrarTelefono()" class="w-full bg-black text-white text-sm font-semibold py-2.5 rounded-xl active:scale-95 transition"&gt;
+    Registrarme
+  &lt;/button&gt;
+  &lt;p id="registerStatus" class="hidden text-xs text-center"&gt;&lt;/p&gt;
+&lt;/div&gt;
+
   </div>
 
   <script>
@@ -404,27 +414,50 @@
 
     const MENU_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${MENU_GID}`;
     const LOYALTY_CSV_URL = `https://script.google.com/macros/s/AKfycby4LCtHI9s-3cPP87Epe7h_nlcBy_rcEULDGL58nrJKuuQqDWX_96-UAPZsUAI5ifCFRA/exec
-async function checkLoyalty() {
-  const telefono = document.getElementById('loyaltyPhoneInput').value.trim();
-  const registerSection = document.getElementById('registro-lealtad');
+async function checkLoyalty() {async function checkLoyalty() {
+  const phoneRaw = document.getElementById('loyaltyPhoneInput').value.replace(/\D/g, '');
+  const resultBox = document.getElementById('loyaltyResult');
+  const errorBox = document.getElementById('loyaltyError');
+  const registerBox = document.getElementById('loyaltyRegisterBox');
+  const registerStatus = document.getElementById('registerStatus');
+
+  resultBox.classList.add('hidden');
+  errorBox.classList.add('hidden');
+  if (registerBox) registerBox.classList.add('hidden');
+  if (registerStatus) registerStatus.classList.add('hidden');
+  if (!phoneRaw) return;
 
   try {
-    
-    const resp = await fetch(LOYALTY_CSV_URL);
-    const text = await resp.text();
-    const rows = text.split('\n').map(r => r.split(',').map(c => c.replace(/^"|"$/g, '')()));
-    
-    const encontrado = rows.some(r => r[2] === telefono);
+    const res = await fetch(LOYALTY_CSV_URL);
+    const csv = await res.text();
+    const rows = parseCSV(csv).slice(1);
+    const match = rows.find(r =&gt; (r[2] || '').replace(/\D/g, '') === phoneRaw);
 
-    if (encontrado) {
-      registerSection.style.display = 'none';
-    } else {
-      registerSection.style.display = 'block';
+    if (!match) {
+      errorBox.textContent = I18N[lang].notFound;
+      errorBox.classList.remove('hidden');
+      const newPhoneInput = document.getElementById('nuevo-telefono');
+      if (newPhoneInput) newPhoneInput.value = phoneRaw;
+      if (registerBox) registerBox.classList.remove('hidden');
+      return;
     }
-  } catch (e) {
-    console.error(e);
+
+    const [cliente, sellosStr, , ultimaVisita, recompensa] = match;
+    const sellos = parseInt(sellosStr || '0', 10) || 0;
+    document.getElementById('loyaltyClientName').textContent = cliente || 'Cliente V.I.P';
+    document.getElementById('loyaltyStampBadge').textContent = `${sellos}/${STAMPS_GOAL} ${I18N[lang].stamps}`;
+    document.getElementById('loyaltyStampsGrid').innerHTML = Array.from({ length: STAMPS_GOAL }, (_, i) =&gt;
+      `&lt;div class="aspect-square rounded-full flex items-center justify-center text-xs font-bold ${i &lt; sellos ? 'bg-amber-400 text-black' : 'bg-white/15 text-white/40'}"&gt;${i &lt; sellos ? '★' : i + 1}&lt;/div&gt;`
+    ).join('');
+    document.getElementById('loyaltyMeta').textContent =
+      `${I18N[lang].lastVisit}: ${ultimaVisita || '-'} · ${I18N[lang].reward}: ${recompensa || '-'}`;
+    resultBox.classList.remove('hidden');
+  } catch {
+    errorBox.textContent = I18N[lang].error;
+    errorBox.classList.remove('hidden');
   }
 }
+
 
     // =========================================================================
     // GENERADOR DE IMÁGENES SVG (Fallback elegante si alguna URL no carga)
@@ -1487,11 +1520,53 @@ async function checkLoyalty() {
     renderLoyaltyCard(SAMPLE_LOYALTY[0]);
     loadMenuFromSheet();
     loadLoyaltyFromSheet();
-    function registrarTelefono() {
-  var telefono = document.getElementById("nuevo-telefono").value;
-  
+    function registrarTelefono() {const APPS_SCRIPT_URL = 'TU_URL_DE_APPS_SCRIPT'; // Reemplaza por tu URL /exec de Google Apps Script
 
-  if (telefono) {
+async function registrarTelefono() {
+  const newPhoneEl = document.getElementById('nuevo-telefono');
+  const mainPhoneEl = document.getElementById('loyaltyPhoneInput');
+  const nameEl = document.getElementById('nuevo-nombre');
+  const statusEl = document.getElementById('registerStatus');
+  const btn = document.getElementById('registerLoyaltyBtn');
+
+  const telefono = ((newPhoneEl &amp;&amp; newPhoneEl.value) || (mainPhoneEl &amp;&amp; mainPhoneEl.value) || '').replace(/\D/g, '');
+  const nombre = (nameEl &amp;&amp; nameEl.value.trim()) || 'Cliente V.I.P';
+
+  if (!telefono) {
+    statusEl.textContent = 'Ingresa un número de teléfono válido.';
+    statusEl.className = 'text-xs text-center text-red-600';
+    return;
+  }
+
+  if (APPS_SCRIPT_URL === 'TU_URL_DE_APPS_SCRIPT') {
+    statusEl.textContent = 'Configura la URL real de Google Apps Script antes de registrar.';
+    statusEl.className = 'text-xs text-center text-amber-700';
+    return;
+  }
+
+  btn.disabled = true;
+  statusEl.textContent = 'Registrando...';
+  statusEl.className = 'text-xs text-center text-neutral-500';
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ telefono, nombre })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    statusEl.textContent = '¡Registro completado! Ya eres parte de V.I.P Club.';
+    statusEl.className = 'text-xs text-center text-emerald-700 font-medium';
+    if (mainPhoneEl) mainPhoneEl.value = telefono;
+  } catch (err) {
+    statusEl.textContent = 'No se pudo completar el registro. Verifica la URL de Apps Script.';
+    statusEl.className = 'text-xs text-center text-red-600';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
     fetch("TU_URL_DE_APPS_SCRIPT", {
       method: "POST",
       body: JSON.stringify({ telefono: telefono })
