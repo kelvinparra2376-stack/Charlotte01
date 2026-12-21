@@ -1539,7 +1539,7 @@ async function registrarTelefono() {
     return;
   }
 
-  if (APPS_SCRIPT_URL === 'TU_URL_DE_APPS_SCRIPT') {
+  if (APPS_SCRIPT_URL === 'https://script.google.com/macros/s/AKfycbyB_czwMXnPd8_v6WTeZeWc9DJIAGeLXGdhrMkIN1nv_AtB53_XHs1hctEdrxFXWTkYMQ/exec') {
     statusEl.textContent = 'Configura la URL real de Google Apps Script antes de registrar.';
     statusEl.className = 'text-xs text-center text-amber-700';
     return;
@@ -1567,16 +1567,6 @@ async function registrarTelefono() {
     btn.disabled = false;
   }
 }
-
-    fetch("TU_URL_DE_APPS_SCRIPT", {
-      method: "POST",
-      body: JSON.stringify({ telefono: telefono })
-    })
-    .then(response => response.json())
-    .then(data => {
-      alert("¡Registro exitoso!");
-    });
-  }
     }
     
   </script>
