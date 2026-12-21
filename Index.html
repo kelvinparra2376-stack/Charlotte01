@@ -366,7 +366,11 @@
           type="button"
           class="bg-charcoal hover:bg-black text-white text-sm font-semibold px-4 rounded-xl active:scale-95 transition"
         >
-          Buscar
+          Buscar <div id="registro-lealtad" style="display:none;">
+  <input type="tel" id="nuevo-telefono" placeholder="Teléfono">
+  <button onclick="registrarTelefono()">Registrarse</button>
+</div>
+
         </button>
       </div>
 
@@ -1462,6 +1466,22 @@
     renderLoyaltyCard(SAMPLE_LOYALTY[0]);
     loadMenuFromSheet();
     loadLoyaltyFromSheet();
+    function registrarTelefono() {
+  var telefono = document.getElementById("nuevo-telefono").value;
+  
+
+  if (telefono) {
+    fetch("TU_URL_DE_APPS_SCRIPT", {
+      method: "POST",
+      body: JSON.stringify({ telefono: telefono })
+    })
+    .then(response => response.json())
+    .then(data => {
+      alert("¡Registro exitoso!");
+    });
+  }
+    }
+    
   </script>
 </body>
 </html>
