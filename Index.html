@@ -1,0 +1,1467 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>V.I.P Restaurant &amp; Disco — Carta Digital</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Great Vibes (script editorial) + Inter (UI limpia) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            coral: '#D96B4F',
+            coralDark: '#C2583D',
+            charcoal: '#1F2937',
+            muted: '#6B7280',
+            surface: '#FAFAFA',
+          },
+          fontFamily: {
+            script: ['"Great Vibes"', 'cursive'],
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #FFFFFF;
+      color: #1F2937;
+      padding-bottom: 112px;
+      overflow-x: hidden;
+    }
+
+    .font-script {
+      font-family: 'Great Vibes', cursive;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Glassmorphism sutil para la barra sticky */
+    .sticky-glass {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    /* Bottom sheet animations */
+    .sheet-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .sheet-panel {
+      transform: translateY(100%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet-backdrop.open .sheet-panel {
+      transform: translateY(0);
+    }
+
+    /* Toast */
+    .toast-enter {
+      transform: translate(-50%, -18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toast-enter.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="antialiased bg-white text-charcoal">
+
+  <!-- Toast de confirmación -->
+  <div id="toast" class="toast-enter fixed top-4 left-1/2 z-[100] bg-charcoal text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 max-w-[90vw]">
+    <span id="toastDot" class="w-2 h-2 rounded-full bg-coral shrink-0"></span>
+    <span id="toastMsg" class="truncate">Listo</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. BANNER HERO DESPLAZABLE A TODO ANCHO                               -->
+  <!-- ===================================================================== -->
+  <section
+    id="heroCarousel"
+    aria-label="Especialidades destacadas"
+    class="relative w-full h-52 sm:h-64 md:h-72 overflow-hidden bg-charcoal select-none group"
+  >
+    <!-- Controles discretos flotantes (ES/EN y ★ Lealtad) -->
+    <div class="absolute top-3 right-3 sm:top-4 sm:right-5 z-30 flex items-center gap-2">
+      <button
+        id="openLoyaltyBtn"
+        type="button"
+        class="px-3 py-1.5 rounded-full bg-white/90 hover:bg-white backdrop-blur text-charcoal text-xs font-semibold shadow-sm flex items-center gap-1 active:scale-95 transition"
+      >
+        <span class="text-coral">★</span>
+        <span id="loyaltyBtnLabel">Lealtad</span>
+      </button>
+
+      <div
+        role="group"
+        aria-label="Selector de idioma"
+        class="flex items-center bg-white/90 backdrop-blur p-0.5 rounded-full shadow-sm text-[11px] font-bold"
+      >
+        <button type="button" data-lang="es" class="lang-btn px-2.5 py-1 rounded-full bg-coral text-white transition">ES</button>
+        <button type="button" data-lang="en" class="lang-btn px-2.5 py-1 rounded-full text-charcoal/70 transition">EN</button>
+      </div>
+    </div>
+
+    <!-- Pista del carrusel -->
+    <div id="heroTrack" class="flex h-full w-full transition-transform duration-500 ease-out"></div>
+
+    <!-- Flechas sutiles -->
+    <button
+      id="heroPrevBtn"
+      type="button"
+      aria-label="Anterior"
+      class="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/35 hover:bg-black/60 backdrop-blur text-white flex items-center justify-center opacity-0 sm:group-hover:opacity-100 transition active:scale-90"
+    >
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+    <button
+      id="heroNextBtn"
+      type="button"
+      aria-label="Siguiente"
+      class="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-black/35 hover:bg-black/60 backdrop-blur text-white flex items-center justify-center opacity-0 sm:group-hover:opacity-100 transition active:scale-90"
+    >
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+
+    <!-- Indicadores discretos -->
+    <div id="heroDots" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5"></div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 2. BLOQUE DE IDENTIDAD CENTRADO                                       -->
+  <!-- ===================================================================== -->
+  <header class="bg-white pt-6 pb-4 px-4 text-center border-b border-gray-100">
+    <h1 class="font-script text-4xl sm:text-5xl text-charcoal leading-none tracking-wide">
+      V.I.P Restaurant &amp; Disco
+    </h1>
+    <p id="subtitle" class="text-xs sm:text-sm text-muted tracking-wider mt-1.5 font-normal">
+      Good Food · Great Vibes · Best Service
+    </p>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 3. BARRA DE NAVEGACIÓN HORIZONTAL MINIMALISTA Y STICKY                -->
+  <!-- ===================================================================== -->
+  <div class="sticky-glass sticky top-0 z-30 border-b border-gray-100">
+    <div class="max-w-3xl mx-auto px-4 flex items-center gap-3">
+      <!-- Botón Lupa -->
+      <button
+        id="toggleSearchBtn"
+        type="button"
+        aria-label="Buscar en el menú"
+        class="shrink-0 w-8 h-8 flex items-center justify-center text-charcoal hover:text-coral transition active:scale-90"
+      >
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M21 21l-4.35-4.35" stroke-linecap="round"></path>
+        </svg>
+      </button>
+
+      <!-- Categorías en texto limpio con línea inferior coral -->
+      <nav
+        id="categoriesBar"
+        aria-label="Categorías del menú"
+        class="flex-1 flex items-center gap-5 overflow-x-auto no-scrollbar"
+      ></nav>
+    </div>
+
+    <!-- Barra de búsqueda desplegable -->
+    <div id="searchDrawer" class="hidden max-w-3xl mx-auto px-4 pb-3 pt-1">
+      <div class="relative">
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Buscar plato o ingrediente..."
+          class="w-full bg-surface border border-gray-200 rounded-xl pl-3.5 pr-9 py-2 text-sm text-charcoal placeholder:text-gray-400 outline-none focus:border-coral transition"
+        />
+        <button
+          id="clearSearchBtn"
+          type="button"
+          aria-label="Limpiar búsqueda"
+          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-charcoal text-xs font-bold px-1"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. CONTENIDO PRINCIPAL: SECCIONES CON ORNAMENTOS Y LISTA EDITORIAL    -->
+  <!-- ===================================================================== -->
+  <main class="max-w-3xl mx-auto px-4 pt-6 pb-8">
+    <div id="menuSections" class="space-y-10"></div>
+    <p id="emptySearchMsg" class="hidden text-center text-sm text-muted py-14"></p>
+  </main>
+
+  <!-- Pie de página minimalista -->
+  <footer class="max-w-3xl mx-auto px-4 py-6 text-center border-t border-gray-100 text-[11px] text-muted">
+    <p class="font-medium text-charcoal">V.I.P Restaurant &amp; Disco</p>
+    <p class="mt-0.5">Precios expresados en Dólares (USD) · Good Food · Great Vibes · Best Service</p>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 5. CARRITO FLOTANTE INFERIOR                                          -->
+  <!-- ===================================================================== -->
+  <button
+    id="floatingCartBtn"
+    type="button"
+    class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-md bg-charcoal hover:bg-black text-white rounded-2xl px-4 py-3.5 shadow-[0_14px_30px_rgba(31,41,55,0.28)] flex items-center justify-between active:scale-[0.98] transition"
+  >
+    <div class="flex items-center gap-3">
+      <span id="cartCount" class="bg-coral text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center">0</span>
+      <span id="cartBtnLabel" class="font-semibold text-sm">Ver pedido</span>
+    </div>
+    <span id="cartTotal" class="font-bold text-sm">$0.00</span>
+  </button>
+
+  <!-- ===================================================================== -->
+  <!-- 6. MODAL BOTTOM SHEET: DETALLE DEL PLATO                              -->
+  <!-- ===================================================================== -->
+  <div id="dishModal" class="sheet-backdrop fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="sheet-panel bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
+      <div class="relative bg-surface">
+        <div class="absolute top-2.5 left-1/2 -translate-x-1/2 w-10 h-1 rounded-full bg-white/80 z-10 sm:hidden"></div>
+        <div id="modalImgContainer" class="w-full h-56 overflow-hidden"></div>
+        <button
+          id="closeDishModal"
+          type="button"
+          aria-label="Cerrar"
+          class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-black/55 backdrop-blur text-white font-bold text-xs flex items-center justify-center active:scale-90 transition"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p id="modalCat" class="text-[10px] font-semibold uppercase tracking-widest text-coral"></p>
+            <h2 id="modalTitle" class="text-xl font-bold text-charcoal mt-0.5 leading-snug"></h2>
+          </div>
+          <span id="modalPrice" class="text-lg font-bold text-coral whitespace-nowrap pt-1"></span>
+        </div>
+
+        <p id="modalDesc" class="text-sm text-muted leading-relaxed"></p>
+
+        <div id="modalPortionWrap" class="space-y-2">
+          <p id="modalPortionLabel" class="text-[11px] font-semibold text-muted uppercase tracking-wider">Elige presentación</p>
+          <div id="modalPortionOptions" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <div class="pt-2 flex items-center gap-3">
+          <div class="flex items-center bg-surface border border-gray-200 rounded-xl px-1.5 py-1">
+            <button id="modalQtyMinus" type="button" class="w-8 h-8 text-lg font-semibold text-charcoal hover:bg-gray-100 rounded-lg active:scale-90">−</button>
+            <span id="modalQty" class="w-8 text-center text-sm font-bold text-charcoal">1</span>
+            <button id="modalQtyPlus" type="button" class="w-8 h-8 text-lg font-semibold text-charcoal hover:bg-gray-100 rounded-lg active:scale-90">+</button>
+          </div>
+          <button
+            id="modalAddBtn"
+            type="button"
+            class="flex-1 bg-coral hover:bg-coralDark text-white font-semibold text-sm py-3 rounded-xl shadow-md active:scale-[0.98] transition"
+          >
+            Agregar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 7. MODAL BOTTOM SHEET: RESUMEN DEL CARRITO                            -->
+  <!-- ===================================================================== -->
+  <div id="cartModal" class="sheet-backdrop fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="sheet-panel bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="w-10 h-1 rounded-full bg-gray-200 mx-auto mb-3 sm:hidden"></div>
+      <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+        <div>
+          <h2 id="cartModalTitle" class="text-lg font-bold text-charcoal">Tu pedido</h2>
+          <p class="text-[11px] text-muted">V.I.P Restaurant &amp; Disco</p>
+        </div>
+        <button id="closeCartModal" type="button" class="w-8 h-8 rounded-full bg-surface text-charcoal font-bold text-xs flex items-center justify-center">✕</button>
+      </div>
+
+      <div id="cartItemsList" class="py-3 overflow-y-auto flex-1 space-y-2.5"></div>
+
+      <div class="pt-3 border-t border-gray-100 space-y-3">
+        <div class="flex justify-between items-center text-base font-bold text-charcoal">
+          <span id="cartTotalLabel">Total</span>
+          <span id="cartModalTotal" class="text-coral">$0.00</span>
+        </div>
+        <button
+          id="sendWhatsappBtn"
+          type="button"
+          class="w-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-semibold text-sm py-3.5 rounded-xl shadow-md flex items-center justify-center gap-2 active:scale-[0.98] transition"
+        >
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.47 0 .11 5.36.11 11.95c0 2.1.55 4.15 1.59 5.96L0 24l6.28-1.65a11.9 11.9 0 0 0 5.77 1.47h.01c6.59 0 11.95-5.36 11.95-11.95 0-3.19-1.24-6.19-3.49-8.39ZM12.06 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.73.98 1-3.63-.24-.37a9.86 9.86 0 0 1-1.51-5.24c0-5.45 4.44-9.89 9.89-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.85-9.89 9.85Zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.65-2.05-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z"/>
+          </svg>
+          <span id="sendWhatsappLabel">Enviar pedido por WhatsApp</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 8. MODAL BOTTOM SHEET: TARJETA DE LEALTAD (10 SELLOS)                 -->
+  <!-- ===================================================================== -->
+  <div id="loyaltyModal" class="sheet-backdrop fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="sheet-panel bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl">
+      <div class="w-10 h-1 rounded-full bg-gray-200 mx-auto mb-3 sm:hidden"></div>
+      <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+        <h2 id="loyaltyModalTitle" class="text-lg font-bold text-charcoal">Tarjeta de Lealtad V.I.P</h2>
+        <button id="closeLoyaltyModal" type="button" class="w-8 h-8 rounded-full bg-surface text-charcoal font-bold text-xs flex items-center justify-center">✕</button>
+      </div>
+
+      <p id="loyaltyHelp" class="text-xs text-muted mt-3 leading-relaxed">
+        Ingresa tu número de teléfono para consultar tus sellos acumulados. Prueba con <strong class="text-charcoal">16493458335</strong>.
+      </p>
+
+      <div class="flex gap-2 mt-3">
+        <input
+          id="loyaltyPhoneInput"
+          type="tel"
+          value="16493458335"
+          placeholder="1649..."
+          class="flex-1 bg-surface border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-charcoal outline-none focus:border-coral"
+        />
+        <button
+          id="checkLoyaltyBtn"
+          type="button"
+          class="bg-charcoal hover:bg-black text-white text-sm font-semibold px-4 rounded-xl active:scale-95 transition"
+        >
+          Buscar
+        </button>
+      </div>
+
+      <div id="loyaltyResult" class="mt-4 bg-gradient-to-br from-charcoal to-neutral-900 text-white rounded-2xl p-5 shadow-lg">
+        <div class="flex justify-between items-start gap-2">
+          <div>
+            <p class="text-[10px] uppercase tracking-[0.2em] text-coral font-bold">V.I.P Club</p>
+            <h3 id="loyaltyClientName" class="text-lg font-bold mt-0.5"></h3>
+          </div>
+          <span id="loyaltyStampBadge" class="bg-coral text-white text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap"></span>
+        </div>
+
+        <div id="loyaltyStampsGrid" class="grid grid-cols-5 gap-2.5 mt-4"></div>
+
+        <p id="loyaltyMeta" class="text-[11px] text-gray-300 mt-4 leading-relaxed"></p>
+      </div>
+
+      <p id="loyaltyError" class="text-xs text-red-600 font-medium mt-3 hidden"></p>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN GOOGLE SHEETS Y WHATSAPP
+    // =========================================================================
+    const SHEET_ID = '1zITICLvniSyNppimhtu1yPobgRRlHGAzaVFxTda8CBk';
+    const MENU_GID = '0';
+    const LOYALTY_GID = '346039732';
+    const WHATSAPP_NUMBER = '16493458335';
+    const STAMPS_GOAL = 10;
+
+    const MENU_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${MENU_GID}`;
+    const LOYALTY_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${LOYALTY_GID}`;
+
+    // =========================================================================
+    // GENERADOR DE IMÁGENES SVG (Fallback elegante si alguna URL no carga)
+    // =========================================================================
+    function createDishArt(emoji, fromColor, toColor, label) {
+      const safeId = `g_${label.replace(/[^a-zA-Z0-9]/g, '')}`;
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="100%" height="100%">
+          <defs>
+            <linearGradient id="${safeId}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${fromColor}" />
+              <stop offset="100%" stop-color="${toColor}" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="240" fill="url(#${safeId})" />
+          <text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" font-size="88">${emoji}</text>
+        </svg>`;
+      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+    }
+
+    // =========================================================================
+    // SLIDES DEL BANNER HERO (7 especialidades)
+    // =========================================================================
+    const HERO_SLIDES = [
+      {
+        image: 'https://images.unsplash.com/photo-1618040996337-56904b7850b9?auto=format&fit=crop&w=1200&q=80',
+        fallback: ['#D96B4F', '#8E3F29', '🧀'],
+        titleEs: 'Quesadillas Crujientes',
+        titleEn: 'Crispy Quesadillas',
+        subEs: 'Tortilla dorada, queso fundido, pollo o res y pico de gallo',
+        subEn: 'Golden tortilla, melted cheese, chicken or beef & pico de gallo',
+        filterTerm: 'Quesadilla'
+      },
+      {
+        image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=1200&q=80',
+        fallback: ['#C86D51', '#5C3D2E', '🌮'],
+        titleEs: 'Tacos de Birria',
+        titleEn: 'Birria Tacos',
+        subEs: 'Carne tierna adobada, queso gratinado y consomé caliente',
+        subEn: 'Tender braised beef, melted cheese & warm dipping broth',
+        filterTerm: 'Tacos'
+      },
+      {
+        image: 'https://images.unsplash.com/photo-1527477396000-e27163b481c2?auto=format&fit=crop&w=1200&q=80',
+        fallback: ['#B86B35', '#3E281E', '🍗'],
+        titleEs: 'Alitas BBQ',
+        titleEn: 'BBQ Wings',
+        subEs: 'Glaseadas en salsa barbecue ahumada con miel',
+        subEn: 'Glazed in smoky honey barbecue sauce',
+        filterTerm: 'BBQ'
+      },
+      {
+        image: 'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&w=1200&q=80',
+        fallback: ['#E6BE8A', '#8B5A2B', '🔥'],
+        titleEs: 'Alitas Fritas',
+        titleEn: 'Crispy Fried Wings',
+        subEs: 'Doradas al momento con especias caribeñas',
+        subEn: 'Freshly fried with Caribbean spices',
+        filterTerm: 'Fritas'
+      },
+      {
+        image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=1200&q=80',
+        fallback: ['#E9C46A', '#B86B35', '🍟'],
+        titleEs: 'Yaroa Dominicana',
+        titleEn: 'Dominican Yaroa',
+        subEs: 'Papas fritas sazonadas, carne de res, queso gratinado y salsas',
+        subEn: 'Seasoned fries, beef, melted cheese & signature sauces',
+        filterTerm: 'Yaroa'
+      },
+      {
+        image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1200&q=80',
+        fallback: ['#9C6644', '#5C3D2E', '🍲'],
+        titleEs: 'Mofongo Dominicano',
+        titleEn: 'Dominican Mofongo',
+        subEs: 'Plátano verde majado con ajo, chicharrón y salsa criolla',
+        subEn: 'Mashed green plantain with garlic, pork cracklings & creole sauce',
+        filterTerm: 'Mofongo'
+      },
+      {
+        image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1200&q=80',
+        fallback: ['#D4A373', '#2C1E16', '🍔'],
+        titleEs: 'Hamburguesas & Fast Food V.I.P',
+        titleEn: 'V.I.P Burgers & Fast Food',
+        subEs: 'Doble carne Angus, cheddar derretido y pan brioche',
+        subEn: 'Double Angus beef, melted cheddar & brioche bun',
+        filterTerm: 'Hamburguesa'
+      }
+    ];
+
+    // Subtítulos elegantes por categoría
+    const CATEGORY_SUBTITLES = {
+      es: {
+        'Entradas / Tapas': 'Para compartir y abrir el apetito',
+        'Comida Rápida': 'Nuestros clásicos callejeros al estilo V.I.P',
+        'Platos Fuertes': 'Servido con tostones, arroz o papas fritas',
+        'Mariscos': 'Frescura del Caribe preparada al momento',
+        'Bebidas': 'Cócteles de autor y bebidas bien frías',
+        'Postres': 'El toque dulce para cerrar la noche'
+      },
+      en: {
+        'Entradas / Tapas': 'Perfect for sharing and starting off',
+        'Comida Rápida': 'Street food classics, V.I.P style',
+        'Platos Fuertes': 'Served with tostones, rice or french fries',
+        'Mariscos': 'Fresh Caribbean seafood made to order',
+        'Bebidas': 'Signature cocktails and chilled drinks',
+        'Postres': 'A sweet touch to end the night'
+      }
+    };
+
+    // =========================================================================
+    // MENÚ DE EJEMPLO PRECARGADO (Se reemplaza automáticamente por Google Sheets)
+    // =========================================================================
+    const SAMPLE_MENU = [
+      // Entradas / Tapas
+      {
+        id: 1,
+        category: 'Entradas / Tapas',
+        name: 'Alitas BBQ',
+        description: 'Alitas horneadas y glaseadas en salsa barbecue ahumada con miel.',
+        priceTapa: 8.50,
+        pricePlato: 14.50,
+        image: 'https://images.unsplash.com/photo-1527477396000-e27163b481c2?auto=format&fit=crop&w=400&q=80',
+        emoji: '🍗'
+      },
+      {
+        id: 2,
+        category: 'Entradas / Tapas',
+        name: 'Alitas Fritas',
+        description: 'Crujientes alitas doradas con especias caribeñas y salsa de la casa.',
+        priceTapa: 7.50,
+        pricePlato: 13.50,
+        image: 'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&w=400&q=80',
+        emoji: '🔥'
+      },
+      {
+        id: 3,
+        category: 'Entradas / Tapas',
+        name: 'Tostones con Camarones',
+        description: 'Tostones de plátano verde con camarones al ajillo y aguacate.',
+        priceTapa: 9.50,
+        pricePlato: 16.00,
+        image: 'https://images.unsplash.com/photo-1559742811-822873691df8?auto=format&fit=crop&w=400&q=80',
+        emoji: '🍤'
+      },
+      // Comida Rápida
+      {
+        id: 4,
+        category: 'Comida Rápida',
+        name: 'Quesadillas',
+        description: 'Tortilla dorada rellena de queso fundido, pollo o res y pico de gallo.',
+        priceTapa: 8.50,
+        pricePlato: 14.00,
+        image: 'https://images.unsplash.com/photo-1618040996337-56904b7850b9?auto=format&fit=crop&w=400&q=80',
+        emoji: '🧀'
+      },
+      {
+        id: 5,
+        category: 'Comida Rápida',
+        name: 'Tacos de Birria',
+        description: 'Tres tacos de carne adobada con queso gratinado, cilantro y consomé.',
+        priceTapa: 9.00,
+        pricePlato: 15.00,
+        image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=400&q=80',
+        emoji: '🌮'
+      },
+      {
+        id: 6,
+        category: 'Comida Rápida',
+        name: 'Yaroa Dominicana',
+        description: 'Papas fritas sazonadas, carne de res, queso gratinado y trío de salsas.',
+        priceTapa: 8.90,
+        pricePlato: 14.50,
+        image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=400&q=80',
+        emoji: '🍟'
+      },
+      {
+        id: 7,
+        category: 'Comida Rápida',
+        name: 'Hamburguesa VIP',
+        description: 'Doble carne Angus, queso cheddar, bacon crujiente y pan brioche.',
+        priceTapa: 9.50,
+        pricePlato: 15.50,
+        image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&q=80',
+        emoji: '🍔'
+      },
+      // Platos Fuertes
+      {
+        id: 8,
+        category: 'Platos Fuertes',
+        name: 'Mofongo Dominicano',
+        description: 'Plátano verde majado con ajo, chicharrón crujiente y salsa criolla.',
+        priceTapa: 0,
+        pricePlato: 22.00,
+        image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
+        emoji: '🍲'
+      },
+      {
+        id: 9,
+        category: 'Platos Fuertes',
+        name: 'Pasta Arrabiata & Pollo',
+        description: 'Pasta al dente en salsa de tomate especiada con pollo a la parrilla.',
+        priceTapa: 9.50,
+        pricePlato: 16.50,
+        image: 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=400&q=80',
+        emoji: '🍝'
+      },
+      {
+        id: 10,
+        category: 'Platos Fuertes',
+        name: 'Churrasco a la Parrilla',
+        description: 'Corte tierno a la brasa con chimichurri artesanal y papas rústicas.',
+        priceTapa: 0,
+        pricePlato: 26.50,
+        image: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=400&q=80',
+        emoji: '🥩'
+      },
+      // Mariscos
+      {
+        id: 11,
+        category: 'Mariscos',
+        name: 'Cola de Langosta al Ajillo',
+        description: 'Langosta caribeña horneada en mantequilla de ajo, vino blanco y perejil.',
+        priceTapa: 0,
+        pricePlato: 38.00,
+        image: 'https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=400&q=80',
+        emoji: '🦞'
+      },
+      {
+        id: 12,
+        category: 'Mariscos',
+        name: 'Salmón Glaseado',
+        description: 'Filete de salmón a la plancha en salsa dulce de miel y limón.',
+        priceTapa: 0,
+        pricePlato: 24.00,
+        image: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=400&q=80',
+        emoji: '🐟'
+      },
+      // Bebidas
+      {
+        id: 13,
+        category: 'Bebidas',
+        name: 'Piña Colada Tropical',
+        description: 'Crema de coco, jugo de piña natural y ron añejo caribeño frappé.',
+        priceTapa: 0,
+        pricePlato: 11.00,
+        image: 'https://images.unsplash.com/photo-1546171753-97d7676e4602?auto=format&fit=crop&w=400&q=80',
+        emoji: '🍹'
+      },
+      {
+        id: 14,
+        category: 'Bebidas',
+        name: 'Mojito V.I.P de Chinola',
+        description: 'Hierbabuena fresca, lima, maracuyá natural, ron blanco y soda.',
+        priceTapa: 0,
+        pricePlato: 10.00,
+        image: 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=400&q=80',
+        emoji: '🍸'
+      },
+      // Postres
+      {
+        id: 15,
+        category: 'Postres',
+        name: 'Brownie con Helado',
+        description: 'Brownie tibio de chocolate oscuro con nueces y helado de vainilla.',
+        priceTapa: 0,
+        pricePlato: 7.50,
+        image: 'https://images.unsplash.com/photo-1564355808539-22fda35bed7e?auto=format&fit=crop&w=400&q=80',
+        emoji: '🍫'
+      },
+      {
+        id: 16,
+        category: 'Postres',
+        name: 'Tres Leches de Caramelo',
+        description: 'Bizcocho esponjoso bañado en tres leches y crema batida ligera.',
+        priceTapa: 0,
+        pricePlato: 6.50,
+        image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=400&q=80',
+        emoji: '🍰'
+      }
+    ];
+
+    const SAMPLE_LOYALTY = [
+      {
+        cliente: 'Carlos Méndez',
+        sellos: 7,
+        telefono: '16493458335',
+        ultimaVisita: '2026-12-18',
+        recompensa: 'Cóctel V.I.P gratis al llegar a 10'
+      },
+      {
+        cliente: 'María Fernanda',
+        sellos: 10,
+        telefono: '16495550123',
+        ultimaVisita: '2026-12-19',
+        recompensa: '¡Recompensa lista para canjear!'
+      }
+    ];
+
+    // =========================================================================
+    // DICCIONARIO BILINGÜE ES / EN
+    // =========================================================================
+    const I18N = {
+      es: {
+        subtitle: 'Good Food · Great Vibes · Best Service',
+        loyaltyBtn: 'Lealtad',
+        all: 'Todos',
+        searchPlaceholder: 'Buscar plato o ingrediente...',
+        noResults: 'No encontramos platos que coincidan con tu búsqueda.',
+        tapa: 'Tapa',
+        plato: 'Plato',
+        noteBoth: 'Disponible en Tapa y Plato',
+        noteSingle: 'Preparado al momento',
+        chooseSize: 'Elige presentación',
+        add: 'Agregar',
+        addedToast: 'Agregado al pedido',
+        viewOrder: 'Ver pedido',
+        yourOrder: 'Tu pedido',
+        emptyCart: 'Tu carrito está vacío',
+        total: 'Total',
+        sendWa: 'Enviar pedido por WhatsApp',
+        waIntro: 'Hola V.I.P Restaurant & Disco, deseo realizar el siguiente pedido:',
+        waOpened: 'Abriendo WhatsApp con tu pedido...',
+        waBlocked: 'Permite ventanas emergentes para abrir WhatsApp.',
+        loyaltyTitle: 'Tarjeta de Lealtad V.I.P',
+        loyaltyHelp: 'Ingresa tu número de teléfono para consultar tus sellos acumulados. Prueba con 16493458335.',
+        search: 'Buscar',
+        stamps: 'sellos',
+        lastVisit: 'Última visita',
+        reward: 'Recompensa',
+        notFound: 'No encontramos ese teléfono en el programa de lealtad.'
+      },
+      en: {
+        subtitle: 'Good Food · Great Vibes · Best Service',
+        loyaltyBtn: 'Loyalty',
+        all: 'All',
+        searchPlaceholder: 'Search dish or ingredient...',
+        noResults: 'No dishes matched your search.',
+        tapa: 'Tapa',
+        plato: 'Plate',
+        noteBoth: 'Available as Tapa and Plate',
+        noteSingle: 'Freshly made to order',
+        chooseSize: 'Choose portion',
+        add: 'Add',
+        addedToast: 'Added to order',
+        viewOrder: 'View order',
+        yourOrder: 'Your order',
+        emptyCart: 'Your cart is empty',
+        total: 'Total',
+        sendWa: 'Send order via WhatsApp',
+        waIntro: 'Hello V.I.P Restaurant & Disco, I would like to place the following order:',
+        waOpened: 'Opening WhatsApp with your order...',
+        waBlocked: 'Please allow pop-ups to open WhatsApp.',
+        loyaltyTitle: 'V.I.P Loyalty Card',
+        loyaltyHelp: 'Enter your phone number to check your stamps. Try 16493458335.',
+        search: 'Search',
+        stamps: 'stamps',
+        lastVisit: 'Last visit',
+        reward: 'Reward',
+        notFound: 'Phone number not found in the loyalty program.'
+      }
+    };
+
+    // Estado global
+    let lang = 'es';
+    let menuItems = [...SAMPLE_MENU];
+    let loyaltyRecords = [...SAMPLE_LOYALTY];
+    let selectedCategory = 'ALL';
+    let searchQuery = '';
+    let cart = [];
+    let activeDish = null;
+    let selectedPortion = 'plato';
+    let modalQty = 1;
+    let toastTimer = null;
+
+    // Estado carrusel hero
+    let heroIndex = 0;
+    let heroTimer = null;
+    let touchStartX = 0;
+    let touchEndX = 0;
+
+    const formatUSD = (n) => `$${Number(n || 0).toFixed(2)}`;
+
+    // =========================================================================
+    // TOAST & PARSER CSV ROBUSTO
+    // =========================================================================
+    function showToast(message, isWarning = false) {
+      const toast = document.getElementById('toast');
+      const dot = document.getElementById('toastDot');
+      const msg = document.getElementById('toastMsg');
+      msg.textContent = message;
+      dot.className = `w-2 h-2 rounded-full shrink-0 ${isWarning ? 'bg-amber-400' : 'bg-coral'}`;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === ',' && !inQuotes) { row.push(cell.trim()); cell = ''; }
+        else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cell.trim());
+          if (row.some((c) => c !== '')) rows.push(row);
+          row = []; cell = '';
+        } else { cell += ch; }
+      }
+      if (cell.length || row.length) {
+        row.push(cell.trim());
+        if (row.some((c) => c !== '')) rows.push(row);
+      }
+      return rows;
+    }
+
+    function cleanPrice(val) {
+      const num = parseFloat(String(val || '').replace(/[^0-9.]/g, ''));
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    // =========================================================================
+    // CONEXIÓN EN TIEMPO REAL A GOOGLE SHEETS
+    // =========================================================================
+    async function loadMenuFromSheet() {
+      try {
+        const res = await fetch(MENU_CSV_URL, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const csv = await res.text();
+        const rows = parseCSV(csv);
+        const parsed = rows
+          .slice(1)
+          .map((r, idx) => ({
+            id: idx + 1,
+            category: r[0] || 'Especialidades',
+            name: r[1] || '',
+            description: r[2] || '',
+            priceTapa: cleanPrice(r[3]),
+            pricePlato: cleanPrice(r[4]),
+            image: r[5] || createDishArt('🍽️', '#D96B4F', '#7F3A27', `dish${idx}`),
+            emoji: '🍽️'
+          }))
+          .filter((item) => item.name);
+
+        if (parsed.length > 0) {
+          menuItems = parsed;
+          renderCategories();
+          renderMenuSections();
+        }
+      } catch (err) {
+        // Mantiene datos de ejemplo precargados si el entorno bloquea el fetch
+      }
+    }
+
+    async function loadLoyaltyFromSheet() {
+      try {
+        const res = await fetch(LOYALTY_CSV_URL, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const csv = await res.text();
+        const rows = parseCSV(csv).slice(1);
+        const parsed = rows
+          .map((r) => ({
+            cliente: r[0] || 'Cliente V.I.P',
+            sellos: parseInt(r[1] || '0', 10) || 0,
+            telefono: (r[2] || '').replace(/\D/g, ''),
+            ultimaVisita: r[3] || '-',
+            recompensa: r[4] || '-'
+          }))
+          .filter((r) => r.telefono);
+
+        if (parsed.length > 0) {
+          loyaltyRecords = parsed;
+        }
+      } catch (err) {
+        // Mantiene registros de ejemplo
+      }
+    }
+
+    // =========================================================================
+    // BANNER HERO CARRUSEL (Auto cada 4s + Swipe)
+    // =========================================================================
+    function renderHeroCarousel() {
+      const track = document.getElementById('heroTrack');
+      const dots = document.getElementById('heroDots');
+
+      track.innerHTML = HERO_SLIDES.map((slide, idx) => {
+        const title = lang === 'es' ? slide.titleEs : slide.titleEn;
+        const sub = lang === 'es' ? slide.subEs : slide.subEn;
+        const fallback = createDishArt(slide.fallback[2], slide.fallback[0], slide.fallback[1], `hero${idx}`);
+
+        return `
+          <div class="hero-slide relative w-full h-full shrink-0 cursor-pointer" data-filter="${slide.filterTerm}">
+            <img
+              src="${slide.image}"
+              alt="${title}"
+              loading="${idx === 0 ? 'eager' : 'lazy'}"
+              onerror="this.onerror=null;this.src='${fallback}';"
+              class="w-full h-full object-cover"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent"></div>
+            <div class="absolute inset-x-0 bottom-0 px-5 pb-8 pt-6 text-center">
+              <h2 class="text-white text-xl sm:text-2xl font-bold tracking-tight drop-shadow">${title}</h2>
+              <p class="text-white/85 text-xs sm:text-sm mt-0.5 line-clamp-1 drop-shadow">${sub}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      dots.innerHTML = HERO_SLIDES.map((_, idx) => `
+        <button
+          type="button"
+          data-index="${idx}"
+          aria-label="Slide ${idx + 1}"
+          class="hero-dot h-1.5 rounded-full transition-all duration-300 ${
+            idx === heroIndex ? 'w-5 bg-white' : 'w-1.5 bg-white/45 hover:bg-white/80'
+          }"
+        ></button>
+      `).join('');
+
+      track.style.transform = `translateX(-${heroIndex * 100}%)`;
+
+      dots.querySelectorAll('.hero-dot').forEach((dot) => {
+        dot.addEventListener('click', (e) => {
+          e.stopPropagation();
+          goToHeroSlide(Number(dot.dataset.index));
+        });
+      });
+
+      track.querySelectorAll('.hero-slide').forEach((el) => {
+        el.addEventListener('click', () => {
+          const term = el.dataset.filter || '';
+          const drawer = document.getElementById('searchDrawer');
+          const input = document.getElementById('searchInput');
+          drawer.classList.remove('hidden');
+          input.value = term;
+          searchQuery = term;
+          document.getElementById('clearSearchBtn').classList.remove('hidden');
+          selectedCategory = 'ALL';
+          renderCategories();
+          renderMenuSections();
+          input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
+    }
+
+    function updateHeroPosition() {
+      const track = document.getElementById('heroTrack');
+      const dots = document.querySelectorAll('.hero-dot');
+      if (track) track.style.transform = `translateX(-${heroIndex * 100}%)`;
+      dots.forEach((dot, idx) => {
+        dot.className = `hero-dot h-1.5 rounded-full transition-all duration-300 ${
+          idx === heroIndex ? 'w-5 bg-white' : 'w-1.5 bg-white/45 hover:bg-white/80'
+        }`;
+      });
+    }
+
+    function goToHeroSlide(idx) {
+      heroIndex = (idx + HERO_SLIDES.length) % HERO_SLIDES.length;
+      updateHeroPosition();
+      startHeroAutoplay();
+    }
+
+    function startHeroAutoplay() {
+      clearInterval(heroTimer);
+      heroTimer = setInterval(() => {
+        heroIndex = (heroIndex + 1) % HERO_SLIDES.length;
+        updateHeroPosition();
+      }, 4000);
+    }
+
+    // =========================================================================
+    // BARRA DE CATEGORÍAS MINIMALISTA (con subrayado coral)
+    // =========================================================================
+    function renderCategories() {
+      const bar = document.getElementById('categoriesBar');
+      const cats = ['ALL', ...new Set(menuItems.map((i) => i.category).filter(Boolean))];
+
+      bar.innerHTML = cats.map((cat) => {
+        const active = cat === selectedCategory;
+        const label = cat === 'ALL' ? I18N[lang].all : cat;
+        return `
+          <button
+            type="button"
+            data-cat="${cat}"
+            class="cat-btn shrink-0 py-3 text-[13px] font-medium border-b-2 transition-colors whitespace-nowrap ${
+              active
+                ? 'border-coral text-coral font-semibold'
+                : 'border-transparent text-muted hover:text-charcoal'
+            }"
+          >
+            ${label}
+          </button>
+        `;
+      }).join('');
+
+      bar.querySelectorAll('.cat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedCategory = btn.dataset.cat;
+          renderCategories();
+          renderMenuSections();
+        });
+      });
+    }
+
+    // =========================================================================
+    // LISTA VERTICAL EDITORIAL AGRUPADA POR CATEGORÍA CON ORNAMENTOS
+    // =========================================================================
+    function renderMenuSections() {
+      const container = document.getElementById('menuSections');
+      const emptyMsg = document.getElementById('emptySearchMsg');
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = menuItems.filter((item) => {
+        const matchCat = selectedCategory === 'ALL' || item.category === selectedCategory;
+        const matchSearch =
+          !q ||
+          item.name.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q);
+        return matchCat && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        emptyMsg.textContent = I18N[lang].noResults;
+        emptyMsg.classList.remove('hidden');
+        return;
+      }
+      emptyMsg.classList.add('hidden');
+
+      // Agrupar platos por categoría manteniendo el orden
+      const groups = new Map();
+      filtered.forEach((item) => {
+        if (!groups.has(item.category)) groups.set(item.category, []);
+        groups.get(item.category).push(item);
+      });
+
+      const ornamentLeft = `
+        <svg class="w-10 h-4 text-coral/60 shrink-0" viewBox="0 0 60 20" fill="none" stroke="currentColor" stroke-width="1.2">
+          <path d="M2 10h42" stroke-linecap="round"/>
+          <path d="M44 10c4 0 5-6 9-6s5 6 0 6c-3 0-3-3-1-3" stroke-linecap="round"/>
+        </svg>`;
+      const ornamentRight = `
+        <svg class="w-10 h-4 text-coral/60 shrink-0 scale-x-[-1]" viewBox="0 0 60 20" fill="none" stroke="currentColor" stroke-width="1.2">
+          <path d="M2 10h42" stroke-linecap="round"/>
+          <path d="M44 10c4 0 5-6 9-6s5 6 0 6c-3 0-3-3-1-3" stroke-linecap="round"/>
+        </svg>`;
+
+      container.innerHTML = Array.from(groups.entries()).map(([catName, items]) => {
+        const subText = CATEGORY_SUBTITLES[lang]?.[catName] || '';
+
+        const rowsHtml = items.map((item) => {
+          const hasTapa = item.priceTapa > 0;
+          const hasPlato = item.pricePlato > 0;
+          const fallbackImg = createDishArt(item.emoji || '🍽️', '#D96B4F', '#7F3A27', `f${item.id}`);
+          const noteText = hasTapa && hasPlato ? I18N[lang].noteBoth : I18N[lang].noteSingle;
+
+          return `
+            <article
+              data-id="${item.id}"
+              class="dish-row flex items-center gap-3.5 py-4 border-b border-gray-100 last:border-b-0 cursor-pointer hover:bg-surface/80 -mx-2 px-2 rounded-xl transition active:scale-[0.99]"
+            >
+              <!-- Foto circular a la izquierda -->
+              <div class="w-16 h-16 rounded-full overflow-hidden shrink-0 bg-surface ring-1 ring-gray-100 shadow-sm">
+                <img
+                  src="${item.image}"
+                  alt="${item.name}"
+                  loading="lazy"
+                  onerror="this.onerror=null;this.src='${fallbackImg}';"
+                  class="w-full h-full object-cover"
+                />
+              </div>
+
+              <!-- Centro: Nombre, descripción y nota en cursiva -->
+              <div class="flex-1 min-w-0">
+                <h3 class="text-[15px] font-bold text-charcoal leading-snug">
+                  ${item.name}
+                </h3>
+                <p class="text-[12.5px] text-muted leading-snug mt-0.5 line-clamp-2">
+                  ${item.description}
+                </p>
+                <p class="text-[11px] text-gray-400 italic mt-0.5">
+                  ${noteText}
+                </p>
+              </div>
+
+              <!-- Derecha: Precios en color coral -->
+              <div class="text-right shrink-0 space-y-0.5">
+                ${
+                  hasTapa
+                    ? `<div class="text-[13px] font-semibold text-coral leading-tight">
+                        ${formatUSD(item.priceTapa)}
+                        <span class="text-[10px] font-normal text-muted block sm:inline">(${I18N[lang].tapa})</span>
+                      </div>`
+                    : ''
+                }
+                ${
+                  hasPlato
+                    ? `<div class="text-[13.5px] font-bold text-coral leading-tight">
+                        ${formatUSD(item.pricePlato)}
+                        ${hasTapa ? `<span class="text-[10px] font-normal text-muted block sm:inline">(${I18N[lang].plato})</span>` : ''}
+                      </div>`
+                    : ''
+                }
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        return `
+          <section class="bg-white">
+            <!-- Encabezado de sección con fuente script y ornamentos -->
+            <div class="text-center mb-4 px-2">
+              <div class="flex items-center justify-center gap-3">
+                ${ornamentLeft}
+                <h2 class="font-script text-[34px] sm:text-4xl text-charcoal leading-none">
+                  ${catName}
+                </h2>
+                ${ornamentRight}
+              </div>
+              ${subText ? `<p class="text-xs text-muted mt-1">${subText}</p>` : ''}
+            </div>
+
+            <!-- Lista vertical limpia -->
+            <div class="divide-y-0">
+              ${rowsHtml}
+            </div>
+          </section>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.dish-row').forEach((row) => {
+        row.addEventListener('click', () => openDishModal(Number(row.dataset.id)));
+      });
+    }
+
+    // =========================================================================
+    // MODAL DETALLE DEL PLATO
+    // =========================================================================
+    function openDishModal(id) {
+      activeDish = menuItems.find((i) => i.id === id);
+      if (!activeDish) return;
+
+      modalQty = 1;
+      const hasTapa = activeDish.priceTapa > 0;
+      const hasPlato = activeDish.pricePlato > 0;
+      selectedPortion = hasPlato ? 'plato' : 'tapa';
+      const fallbackImg = createDishArt(activeDish.emoji || '🍽️', '#D96B4F', '#7F3A27', `m${activeDish.id}`);
+
+      document.getElementById('modalImgContainer').innerHTML = `
+        <img
+          src="${activeDish.image}"
+          alt="${activeDish.name}"
+          onerror="this.onerror=null;this.src='${fallbackImg}';"
+          class="w-full h-full object-cover"
+        />
+      `;
+      document.getElementById('modalCat').textContent = activeDish.category;
+      document.getElementById('modalTitle').textContent = activeDish.name;
+      document.getElementById('modalDesc').textContent = activeDish.description;
+      document.getElementById('modalPortionLabel').textContent = I18N[lang].chooseSize;
+
+      renderModalPortions(hasTapa, hasPlato);
+      updateModalPriceUI();
+
+      document.getElementById('dishModal').classList.add('open');
+    }
+
+    function renderModalPortions(hasTapa, hasPlato) {
+      const container = document.getElementById('modalPortionOptions');
+      const opts = [];
+      if (hasTapa) opts.push({ key: 'tapa', label: I18N[lang].tapa, price: activeDish.priceTapa });
+      if (hasPlato) opts.push({ key: 'plato', label: I18N[lang].plato, price: activeDish.pricePlato });
+
+      container.className = `grid ${opts.length === 1 ? 'grid-cols-1' : 'grid-cols-2'} gap-2.5`;
+      container.innerHTML = opts.map((o) => {
+        const active = selectedPortion === o.key;
+        return `
+          <button
+            type="button"
+            data-portion="${o.key}"
+            class="portion-opt rounded-xl p-3 border text-left transition active:scale-[0.98] ${
+              active
+                ? 'border-coral bg-coral/10 text-charcoal'
+                : 'border-gray-200 bg-surface text-charcoal hover:border-gray-300'
+            }"
+          >
+            <p class="text-[11px] font-medium text-muted">${o.label}</p>
+            <p class="text-base font-bold text-coral mt-0.5">${formatUSD(o.price)}</p>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.portion-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedPortion = btn.dataset.portion;
+          renderModalPortions(hasTapa, hasPlato);
+          updateModalPriceUI();
+        });
+      });
+    }
+
+    function getActivePortionPrice() {
+      if (!activeDish) return 0;
+      return selectedPortion === 'tapa' ? activeDish.priceTapa : activeDish.pricePlato;
+    }
+
+    function updateModalPriceUI() {
+      const unitPrice = getActivePortionPrice();
+      document.getElementById('modalPrice').textContent = formatUSD(unitPrice);
+      document.getElementById('modalQty').textContent = modalQty;
+      document.getElementById('modalAddBtn').textContent = `${I18N[lang].add} · ${formatUSD(unitPrice * modalQty)}`;
+    }
+
+    // =========================================================================
+    // CARRITO FLOTANTE & WHATSAPP
+    // =========================================================================
+    function addToCart(dish, portion, qty) {
+      const unitPrice = portion === 'tapa' ? dish.priceTapa : dish.pricePlato;
+      const key = `${dish.id}_${portion}`;
+      const existing = cart.find((i) => i.key === key);
+      if (existing) existing.qty += qty;
+      else cart.push({ key, id: dish.id, name: dish.name, portion, price: unitPrice, qty });
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const count = cart.reduce((s, i) => s + i.qty, 0);
+      const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const floatingBtn = document.getElementById('floatingCartBtn');
+
+      floatingBtn.classList.toggle('hidden', count === 0);
+      document.getElementById('cartCount').textContent = count;
+      document.getElementById('cartTotal').textContent = formatUSD(total);
+      document.getElementById('cartModalTotal').textContent = formatUSD(total);
+
+      const listEl = document.getElementById('cartItemsList');
+      if (cart.length === 0) {
+        listEl.innerHTML = `<p class="text-sm text-muted text-center py-8">${I18N[lang].emptyCart}</p>`;
+        return;
+      }
+
+      listEl.innerHTML = cart.map((item, idx) => {
+        const portionLabel = item.portion === 'tapa' ? I18N[lang].tapa : I18N[lang].plato;
+        return `
+          <div class="flex items-center justify-between gap-3 bg-surface border border-gray-100 rounded-xl p-3">
+            <div class="min-w-0">
+              <p class="font-semibold text-sm text-charcoal truncate">${item.name}</p>
+              <p class="text-[11px] text-muted mt-0.5">${portionLabel} · <span class="text-coral font-medium">${formatUSD(item.price)}</span></p>
+            </div>
+            <div class="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-1.5 py-0.5 shrink-0">
+              <button type="button" data-idx="${idx}" data-op="-" class="cart-op w-6 h-6 font-bold text-charcoal hover:bg-gray-100 rounded">−</button>
+              <span class="text-xs font-bold w-4 text-center">${item.qty}</span>
+              <button type="button" data-idx="${idx}" data-op="+" class="cart-op w-6 h-6 font-bold text-charcoal hover:bg-gray-100 rounded">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.cart-op').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.idx);
+          if (btn.dataset.op === '+') cart[i].qty++;
+          else cart[i].qty--;
+          if (cart[i].qty <= 0) cart.splice(i, 1);
+          updateCartUI();
+          if (cart.length === 0) document.getElementById('cartModal').classList.remove('open');
+        });
+      });
+    }
+
+    function sendToWhatsApp() {
+      if (cart.length === 0) return;
+      const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const lines = cart.map((i) => {
+        const pLabel = i.portion === 'tapa' ? I18N[lang].tapa : I18N[lang].plato;
+        return `• ${i.qty}x ${i.name} (${pLabel}) - ${formatUSD(i.price * i.qty)}`;
+      }).join('\n');
+
+      const message = `${I18N[lang].waIntro}\n\n${lines}\n\n${I18N[lang].total}: ${formatUSD(total)} USD`;
+      const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+      const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
+      showToast(win ? I18N[lang].waOpened : I18N[lang].waBlocked, !win);
+    }
+
+    // =========================================================================
+    // TARJETA DE LEALTAD (10 SELLOS)
+    // =========================================================================
+    function renderLoyaltyCard(record) {
+      document.getElementById('loyaltyError').classList.add('hidden');
+      document.getElementById('loyaltyClientName').textContent = record.cliente;
+      document.getElementById('loyaltyStampBadge').textContent = `${record.sellos}/${STAMPS_GOAL} ${I18N[lang].stamps}`;
+
+      document.getElementById('loyaltyStampsGrid').innerHTML = Array.from({ length: STAMPS_GOAL }, (_, i) => {
+        const filled = i < record.sellos;
+        return `
+          <div class="aspect-square rounded-full flex items-center justify-center text-xs font-bold ${
+            filled
+              ? 'bg-coral text-white shadow-sm'
+              : 'bg-white/10 text-gray-400 border border-white/15'
+          }">
+            ${filled ? '★' : i + 1}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('loyaltyMeta').textContent =
+        `${I18N[lang].lastVisit}: ${record.ultimaVisita} · ${I18N[lang].reward}: ${record.recompensa}`;
+      document.getElementById('loyaltyResult').classList.remove('hidden');
+    }
+
+    function checkLoyalty() {
+      const phoneRaw = document.getElementById('loyaltyPhoneInput').value.replace(/\D/g, '');
+      const resultBox = document.getElementById('loyaltyResult');
+      const errorBox = document.getElementById('loyaltyError');
+      if (!phoneRaw) return;
+      const match = loyaltyRecords.find((r) => r.telefono === phoneRaw);
+      if (!match) {
+        resultBox.classList.add('hidden');
+        errorBox.textContent = I18N[lang].notFound;
+        errorBox.classList.remove('hidden');
+        return;
+      }
+      renderLoyaltyCard(match);
+    }
+
+    // =========================================================================
+    // IDIOMA ES / EN
+    // =========================================================================
+    function applyLanguage() {
+      const t = I18N[lang];
+      document.documentElement.lang = lang;
+      document.getElementById('subtitle').textContent = t.subtitle;
+      document.getElementById('loyaltyBtnLabel').textContent = t.loyaltyBtn;
+      document.getElementById('searchInput').placeholder = t.searchPlaceholder;
+      document.getElementById('cartBtnLabel').textContent = t.viewOrder;
+      document.getElementById('cartModalTitle').textContent = t.yourOrder;
+      document.getElementById('cartTotalLabel').textContent = t.total;
+      document.getElementById('sendWhatsappLabel').textContent = t.sendWa;
+      document.getElementById('loyaltyModalTitle').textContent = t.loyaltyTitle;
+      document.getElementById('loyaltyHelp').textContent = t.loyaltyHelp;
+      document.getElementById('checkLoyaltyBtn').textContent = t.search;
+
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        const active = btn.dataset.lang === lang;
+        btn.className = `lang-btn px-2.5 py-1 rounded-full transition ${
+          active ? 'bg-coral text-white' : 'text-charcoal/70'
+        }`;
+      });
+
+      renderHeroCarousel();
+      renderCategories();
+      renderMenuSections();
+      updateCartUI();
+      checkLoyalty();
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS E INICIALIZACIÓN
+    // =========================================================================
+    // Carrusel Hero
+    document.getElementById('heroPrevBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      goToHeroSlide(heroIndex - 1);
+    });
+    document.getElementById('heroNextBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      goToHeroSlide(heroIndex + 1);
+    });
+    const heroEl = document.getElementById('heroCarousel');
+    heroEl.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+    heroEl.addEventListener('touchend', (e) => {
+      touchEndX = e.changedTouches[0].screenX;
+      const diff = touchStartX - touchEndX;
+      if (Math.abs(diff) > 40) goToHeroSlide(diff > 0 ? heroIndex + 1 : heroIndex - 1);
+    }, { passive: true });
+
+    // Idioma
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        lang = btn.dataset.lang;
+        applyLanguage();
+      });
+    });
+
+    // Búsqueda desplegable
+    document.getElementById('toggleSearchBtn').addEventListener('click', () => {
+      const drawer = document.getElementById('searchDrawer');
+      drawer.classList.toggle('hidden');
+      if (!drawer.classList.contains('hidden')) {
+        document.getElementById('searchInput').focus();
+      }
+    });
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !searchQuery);
+      renderMenuSections();
+    });
+    document.getElementById('clearSearchBtn').addEventListener('click', () => {
+      searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      renderMenuSections();
+    });
+
+    // Modal Plato
+    document.getElementById('closeDishModal').addEventListener('click', () => {
+      document.getElementById('dishModal').classList.remove('open');
+    });
+    document.getElementById('dishModal').addEventListener('click', (e) => {
+      if (e.target.id === 'dishModal') e.target.classList.remove('open');
+    });
+    document.getElementById('modalQtyMinus').addEventListener('click', () => {
+      if (modalQty > 1) { modalQty--; updateModalPriceUI(); }
+    });
+    document.getElementById('modalQtyPlus').addEventListener('click', () => {
+      modalQty++; updateModalPriceUI();
+    });
+    document.getElementById('modalAddBtn').addEventListener('click', () => {
+      if (!activeDish) return;
+      addToCart(activeDish, selectedPortion, modalQty);
+      document.getElementById('dishModal').classList.remove('open');
+      showToast(`${I18N[lang].addedToast}: ${activeDish.name}`);
+    });
+
+    // Modal Carrito
+    document.getElementById('floatingCartBtn').addEventListener('click', () => {
+      document.getElementById('cartModal').classList.add('open');
+    });
+    document.getElementById('closeCartModal').addEventListener('click', () => {
+      document.getElementById('cartModal').classList.remove('open');
+    });
+    document.getElementById('cartModal').addEventListener('click', (e) => {
+      if (e.target.id === 'cartModal') e.target.classList.remove('open');
+    });
+    document.getElementById('sendWhatsappBtn').addEventListener('click', sendToWhatsApp);
+
+    // Modal Lealtad
+    document.getElementById('openLoyaltyBtn').addEventListener('click', () => {
+      checkLoyalty();
+      document.getElementById('loyaltyModal').classList.add('open');
+    });
+    document.getElementById('closeLoyaltyModal').addEventListener('click', () => {
+      document.getElementById('loyaltyModal').classList.remove('open');
+    });
+    document.getElementById('loyaltyModal').addEventListener('click', (e) => {
+      if (e.target.id === 'loyaltyModal') e.target.classList.remove('open');
+    });
+    document.getElementById('checkLoyaltyBtn').addEventListener('click', checkLoyalty);
+
+    // Inicialización
+    renderHeroCarousel();
+    startHeroAutoplay();
+    renderCategories();
+    renderMenuSections();
+    renderLoyaltyCard(SAMPLE_LOYALTY[0]);
+    loadMenuFromSheet();
+    loadLoyaltyFromSheet();
+  </script>
+</body>
+</html>
