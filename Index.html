@@ -412,7 +412,7 @@ async function checkLoyalty() {
     
     const resp = await fetch(LOYALTY_CSV_URL);
     const text = await resp.text();
-    const rows = text.split('\n').map(r => r.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+    const rows = text.split('\n').map(r => r.split(',').map(c => c.replace(/^"|"$/g, '')()));
     
     const encontrado = rows.some(r => r[2] === telefono);
 
